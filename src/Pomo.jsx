@@ -135,6 +135,12 @@ export default function Pomo() {
   };
 
   const handleEndSession = () => {
+    if (timer.timerMode !== "WORK") {
+      sound.playClick();
+      timer.switchMode("WORK");
+      return;
+    }
+
     sound.playComplete();
     const elapsed = timer.durations.WORK * 60 - timer.timeLeft;
     const minutesWorked = Math.max(1, Math.ceil(elapsed / 60));

@@ -278,7 +278,7 @@ export default function Timer({
             {s.pauseBtn}
           </button>
         )}
-        {isRunning && timerMode === "WORK" && onEndSession && (
+        {isRunning && onEndSession && (
           <button
             className="clean-btn"
             onClick={onEndSession}
@@ -289,7 +289,7 @@ export default function Timer({
               padding: "12px 24px",
             }}
           >
-            {s.endSessionBtn}
+            {timerMode === "WORK" ? s.endSessionBtn : s.skipBreakBtn}
           </button>
         )}
         <button

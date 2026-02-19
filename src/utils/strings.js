@@ -56,6 +56,7 @@ const strings = {
   yesBtn: "Yes, done!",
   notYetBtn: "Not yet",
   skipBtn: "Skip",
+  endSessionBtn: "End Session",
 
   // Projects (Step 1)
   projects: "Projects",

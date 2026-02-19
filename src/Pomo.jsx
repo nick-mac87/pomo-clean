@@ -34,6 +34,7 @@ export default function Pomo() {
   const [timerType, setTimerType] = useState("pomodoro");
   const [showStopwatchCompletion, setShowStopwatchCompletion] = useState(false);
   const [pendingStopwatchNotes, setPendingStopwatchNotes] = useState("");
+  const [endEarlyDuration, setEndEarlyDuration] = useState(null);
 
   const projectState = useProjects();
   const taskState = useTasks();
@@ -133,6 +134,28 @@ export default function Pomo() {
     timer.resetTimer();
   };
 
+  const handleEndSession = () => {
+    sound.playComplete();
+    const elapsed = timer.durations.WORK * 60 - timer.timeLeft;
+    const minutesWorked = Math.max(1, Math.ceil(elapsed / 60));
+    timer.pauseTimer();
+
+    if (taskState.focusedTaskId !== null) {
+      setEndEarlyDuration(minutesWorked);
+      setShowCompletionOverlay(true);
+    } else {
+      const meta = focusedTaskMeta || {};
+      timer.recordSession({
+        duration: minutesWorked,
+        projectId: meta.projectId || "general",
+        taskText: meta.taskText || "",
+        notes: "",
+      });
+      const next = timer.determineNextMode();
+      timer.switchMode(next);
+    }
+  };
+
   const handleSwitchMode = (mode) => {
     sound.playClick();
     timer.switchMode(mode);
@@ -194,14 +217,16 @@ export default function Pomo() {
   const handleCompletionYes = (notes = "") => {
     sound.playCelebration();
     const task = taskState.getFocusedTask();
+    const duration = endEarlyDuration || timer.durations.WORK;
     timer.recordSession({
-      duration: timer.durations.WORK,
+      duration,
       projectId: task?.projectId || "general",
       taskText: task?.text || "",
       notes,
     });
     taskState.completeFocusedTask();
     setShowCompletionOverlay(false);
+    setEndEarlyDuration(null);
     const next = timer.determineNextMode();
     timer.switchMode(next);
   };
@@ -209,13 +234,15 @@ export default function Pomo() {
   const handleCompletionNo = (notes = "") => {
     sound.playClick();
     const task = taskState.getFocusedTask();
+    const duration = endEarlyDuration || timer.durations.WORK;
     timer.recordSession({
-      duration: timer.durations.WORK,
+      duration,
       projectId: task?.projectId || "general",
       taskText: task?.text || "",
       notes,
     });
     setShowCompletionOverlay(false);
+    setEndEarlyDuration(null);
     const next = timer.determineNextMode();
     timer.switchMode(next);
   };
@@ -305,6 +332,7 @@ export default function Pomo() {
                       onReset={handleReset}
                       onSwitchMode={handleSwitchMode}
                       onAdjustDuration={handleAdjustDuration}
+                      onEndSession={handleEndSession}
                     />
                   </>
                 ) : (
@@ -426,7 +454,7 @@ export default function Pomo() {
       {showCompletionOverlay && (
         <CompletionOverlay
           focusedTask={focusedTask}
-          duration={timer.durations.WORK}
+          duration={endEarlyDuration || timer.durations.WORK}
           onYes={handleCompletionYes}
           onNo={handleCompletionNo}
         />

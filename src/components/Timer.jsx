@@ -16,6 +16,7 @@ export default function Timer({
   onReset,
   onSwitchMode,
   onAdjustDuration,
+  onEndSession,
 }) {
   const { s } = useTheme();
   const modeColor = TIMER_MODES[timerMode].color;
@@ -275,6 +276,20 @@ export default function Timer({
             }}
           >
             {s.pauseBtn}
+          </button>
+        )}
+        {isRunning && timerMode === "WORK" && onEndSession && (
+          <button
+            className="clean-btn"
+            onClick={onEndSession}
+            style={{
+              background: "var(--accent-longbreak)",
+              color: "#fff",
+              fontSize: "var(--font-size-md)",
+              padding: "12px 24px",
+            }}
+          >
+            {s.endSessionBtn}
           </button>
         )}
         <button

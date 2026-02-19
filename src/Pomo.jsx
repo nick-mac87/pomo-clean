@@ -3,13 +3,21 @@ import { useTheme } from "./context/ThemeContext.jsx";
 import { useSound } from "./hooks/useSound.js";
 import { useTimer } from "./hooks/useTimer.js";
 import { useTasks } from "./hooks/useTasks.js";
+import { useProjects } from "./hooks/useProjects.js";
+import { useStopwatch } from "./hooks/useStopwatch.js";
+import { useWeeklyGoals } from "./hooks/useWeeklyGoals.js";
+import { generateCsv, downloadCsv } from "./utils/csv.js";
 
 import Header from "./components/Header.jsx";
 import QuickStatsBar from "./components/QuickStatsBar.jsx";
 import Timer from "./components/Timer.jsx";
+import StopwatchTimer from "./components/StopwatchTimer.jsx";
+import TimerModeSwitch from "./components/TimerModeSwitch.jsx";
 import QuestLog from "./components/QuestLog.jsx";
 import KanbanBoard from "./components/KanbanBoard.jsx";
-import StatsView from "./components/StatsView.jsx";
+import ReportsView from "./components/ReportsView.jsx";
+import WeeklyGoalsPanel from "./components/WeeklyGoalsPanel.jsx";
+import ProjectManager from "./components/ProjectManager.jsx";
 import TransitionPrompt from "./components/TransitionPrompt.jsx";
 import FocusPrompt from "./components/FocusPrompt.jsx";
 import CompletionOverlay from "./components/CompletionOverlay.jsx";
@@ -22,8 +30,12 @@ export default function Pomo() {
   const [showFocusPrompt, setShowFocusPrompt] = useState(false);
   const [showCompletionOverlay, setShowCompletionOverlay] = useState(false);
   const [showFullBoard, setShowFullBoard] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState("general");
+  const [timerType, setTimerType] = useState("pomodoro");
 
+  const projectState = useProjects();
   const taskState = useTasks();
+  const weeklyGoals = useWeeklyGoals();
 
   const handleTimerComplete = useCallback(
     (type) => {
@@ -35,10 +47,40 @@ export default function Pomo() {
     [sound]
   );
 
+  const focusedTaskForMeta = taskState.getFocusedTask();
+  const focusedTaskMeta = focusedTaskForMeta
+    ? {
+        projectId: focusedTaskForMeta.projectId || "general",
+        taskText: focusedTaskForMeta.text || "",
+      }
+    : null;
+
   const timer = useTimer({
     focusedTaskId: taskState.focusedTaskId,
+    focusedTaskMeta,
     onTimerComplete: handleTimerComplete,
   });
+
+  const handleStopwatchRecord = useCallback(
+    ({ duration, projectId, taskText, notes }) => {
+      sound.playComplete();
+      timer.recordSession({ duration, projectId, taskText, notes });
+    },
+    [sound, timer]
+  );
+
+  const stopwatch = useStopwatch({
+    onRecord: handleStopwatchRecord,
+  });
+
+  const handleStopwatchRecordWithMeta = (notes = "") => {
+    const task = taskState.getFocusedTask();
+    stopwatch.record({
+      projectId: task?.projectId || "general",
+      taskText: task?.text || "",
+      notes,
+    });
+  };
 
   const handleStart = () => {
     sound.ensureAudio();
@@ -102,7 +144,7 @@ export default function Pomo() {
   const handleAddTask = () => {
     if (!taskState.newTaskText.trim()) return;
     sound.playClick();
-    taskState.addTask();
+    taskState.addTask(selectedProjectId);
   };
 
   const handleDeleteTask = (col, id) => {
@@ -120,16 +162,30 @@ export default function Pomo() {
     taskState.moveTask(from, to, id);
   };
 
-  const handleCompletionYes = () => {
+  const handleCompletionYes = (notes = "") => {
     sound.playCelebration();
+    const task = taskState.getFocusedTask();
+    timer.recordSession({
+      duration: timer.durations.WORK,
+      projectId: task?.projectId || "general",
+      taskText: task?.text || "",
+      notes,
+    });
     taskState.completeFocusedTask();
     setShowCompletionOverlay(false);
     const next = timer.determineNextMode();
     timer.switchMode(next);
   };
 
-  const handleCompletionNo = () => {
+  const handleCompletionNo = (notes = "") => {
     sound.playClick();
+    const task = taskState.getFocusedTask();
+    timer.recordSession({
+      duration: timer.durations.WORK,
+      projectId: task?.projectId || "general",
+      taskText: task?.text || "",
+      notes,
+    });
     setShowCompletionOverlay(false);
     const next = timer.determineNextMode();
     timer.switchMode(next);
@@ -140,7 +196,10 @@ export default function Pomo() {
     setShowFullBoard(!showFullBoard);
   };
 
-  const focusedTask = taskState.getFocusedTask();
+  const focusedTask = focusedTaskForMeta;
+  const focusedTaskProject = focusedTask
+    ? projectState.getProject(focusedTask.projectId)
+    : null;
 
   return (
     <div
@@ -164,6 +223,7 @@ export default function Pomo() {
         streak={timer.getStreak()}
         doneTotal={taskState.doneTotal}
         allTotal={taskState.allTotal}
+        goalsCompleted={weeklyGoals.getCompletedCount(timer.getWeekSessions())}
       />
 
       <main style={{ padding: "20px", maxWidth: "1200px", margin: "0 auto" }}>
@@ -178,34 +238,69 @@ export default function Pomo() {
               }}
             >
               <div>
-                {timer.showTransition && (
-                  <TransitionPrompt
-                    timerMode={timer.timerMode}
-                    nextMode={timer.nextMode}
-                    TIMER_MODES={timer.TIMER_MODES}
-                    onAccept={handleAcceptTransition}
-                    onDismiss={handleDismissTransition}
+                <TimerModeSwitch
+                  timerType={timerType}
+                  onSwitch={(type) => {
+                    sound.playClick();
+                    setTimerType(type);
+                  }}
+                />
+
+                {timerType === "pomodoro" ? (
+                  <>
+                    {timer.showTransition && (
+                      <TransitionPrompt
+                        timerMode={timer.timerMode}
+                        nextMode={timer.nextMode}
+                        TIMER_MODES={timer.TIMER_MODES}
+                        onAccept={handleAcceptTransition}
+                        onDismiss={handleDismissTransition}
+                      />
+                    )}
+
+                    {showFocusPrompt && <FocusPrompt onStartAnyway={handleStartAnyway} />}
+
+                    <Timer
+                      timerMode={timer.timerMode}
+                      timeLeft={timer.timeLeft}
+                      isRunning={timer.isRunning}
+                      sessionsCompleted={timer.sessionsCompleted}
+                      durations={timer.durations}
+                      TIMER_MODES={timer.TIMER_MODES}
+                      focusedTask={focusedTask}
+                      focusedTaskProject={focusedTaskProject}
+                      formatTime={timer.formatTime}
+                      getTimerProgress={timer.getTimerProgress}
+                      onStart={handleStart}
+                      onPause={handlePause}
+                      onReset={handleReset}
+                      onSwitchMode={handleSwitchMode}
+                      onAdjustDuration={handleAdjustDuration}
+                    />
+                  </>
+                ) : (
+                  <StopwatchTimer
+                    elapsed={stopwatch.elapsed}
+                    isRunning={stopwatch.isRunning}
+                    focusedTask={focusedTask}
+                    focusedTaskProject={focusedTaskProject}
+                    formatTime={stopwatch.formatTime}
+                    onStart={() => {
+                      sound.ensureAudio();
+                      sound.playStart();
+                      stopwatch.start();
+                    }}
+                    onStop={() => {
+                      sound.playClick();
+                      stopwatch.stop();
+                    }}
+                    onReset={() => {
+                      sound.playClick();
+                      stopwatch.reset();
+                    }}
+                    onRecord={handleStopwatchRecordWithMeta}
                   />
                 )}
-
-                {showFocusPrompt && <FocusPrompt onStartAnyway={handleStartAnyway} />}
-
-                <Timer
-                  timerMode={timer.timerMode}
-                  timeLeft={timer.timeLeft}
-                  isRunning={timer.isRunning}
-                  sessionsCompleted={timer.sessionsCompleted}
-                  durations={timer.durations}
-                  TIMER_MODES={timer.TIMER_MODES}
-                  focusedTask={focusedTask}
-                  formatTime={timer.formatTime}
-                  getTimerProgress={timer.getTimerProgress}
-                  onStart={handleStart}
-                  onPause={handlePause}
-                  onReset={handleReset}
-                  onSwitchMode={handleSwitchMode}
-                  onAdjustDuration={handleAdjustDuration}
-                />
               </div>
 
               <QuestLog
@@ -217,6 +312,10 @@ export default function Pomo() {
                 newTaskText={taskState.newTaskText}
                 setNewTaskText={taskState.setNewTaskText}
                 showFullBoard={showFullBoard}
+                projects={projectState.projects}
+                selectedProjectId={selectedProjectId}
+                onSelectProject={setSelectedProjectId}
+                getProject={projectState.getProject}
                 onAddTask={handleAddTask}
                 onFocusTask={handleFocusTask}
                 onQuickComplete={handleQuickComplete}
@@ -231,6 +330,7 @@ export default function Pomo() {
                 isRunning={timer.isRunning}
                 draggedTask={taskState.draggedTask}
                 dragOverColumn={taskState.dragOverColumn}
+                getProject={projectState.getProject}
                 onMoveTask={handleMoveTask}
                 onFocusTask={handleFocusTask}
                 onDeleteTask={handleDeleteTask}
@@ -248,16 +348,45 @@ export default function Pomo() {
           </div>
         )}
 
+        {activeView === "PROJECTS" && (
+          <ProjectManager
+            projects={projectState.projects}
+            PRESET_COLORS={projectState.PRESET_COLORS}
+            onAdd={projectState.addProject}
+            onUpdate={projectState.updateProject}
+            onDelete={projectState.deleteProject}
+          />
+        )}
+
         {activeView === "STATS" && (
-          <StatsView
-            todayCount={timer.todayCount}
-            todayMinutes={timer.todayMinutes}
-            streak={timer.getStreak()}
-            totalSessions={timer.totalSessions}
-            totalMinutes={timer.totalMinutes}
+          <ReportsView
             sessionHistory={timer.sessionHistory}
+            projects={projectState.projects}
+            getProject={projectState.getProject}
+            getSessionsByProject={timer.getSessionsByProject}
+            getWeekSessions={timer.getWeekSessions}
             getLast7Days={timer.getLast7Days}
             getToday={timer.getToday}
+            todayCount={timer.todayCount}
+            todayMinutes={timer.todayMinutes}
+            totalSessions={timer.totalSessions}
+            totalMinutes={timer.totalMinutes}
+            streak={timer.getStreak()}
+            weeklyGoalsSection={
+              <WeeklyGoalsPanel
+                goals={weeklyGoals.goals}
+                projects={projectState.projects}
+                getProject={projectState.getProject}
+                getProgress={weeklyGoals.getProgress}
+                weekSessions={timer.getWeekSessions()}
+                onAdd={weeklyGoals.addGoal}
+                onRemove={weeklyGoals.removeGoal}
+              />
+            }
+            onExportCsv={(sessions) => {
+              const csv = generateCsv(sessions, projectState.projects);
+              downloadCsv(csv, s.exportFilename);
+            }}
           />
         )}
       </main>

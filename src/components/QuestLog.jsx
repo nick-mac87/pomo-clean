@@ -1,4 +1,5 @@
 import { useTheme } from "../context/ThemeContext.jsx";
+import ProjectPicker from "./ProjectPicker.jsx";
 
 export default function QuestLog({
   focusedTask,
@@ -9,6 +10,10 @@ export default function QuestLog({
   newTaskText,
   setNewTaskText,
   showFullBoard,
+  projects,
+  selectedProjectId,
+  onSelectProject,
+  getProject,
   onAddTask,
   onFocusTask,
   onQuickComplete,
@@ -99,7 +104,7 @@ export default function QuestLog({
       )}
 
       {/* Add task input */}
-      <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
+      <div style={{ display: "flex", gap: "6px", marginBottom: "8px" }}>
         <input
           className="clean-input"
           value={newTaskText}
@@ -122,6 +127,15 @@ export default function QuestLog({
           +
         </button>
       </div>
+      {projects && projects.length > 1 && (
+        <div style={{ marginBottom: "12px" }}>
+          <ProjectPicker
+            projects={projects}
+            selected={selectedProjectId}
+            onChange={onSelectProject}
+          />
+        </div>
+      )}
 
       {/* Task list */}
       <div style={{ flex: 1, overflowY: "auto", marginBottom: "12px" }}>
@@ -143,6 +157,7 @@ export default function QuestLog({
         {questLogTasks.map((task) => {
           const isFocused = focusedTaskId === task.id;
           const isInProg = task.col === "inProgress";
+          const proj = getProject ? getProject(task.projectId) : null;
           return (
             <div
               key={task.id}
@@ -175,6 +190,17 @@ export default function QuestLog({
               >
                 {isFocused ? "\u25CF" : isInProg ? "\u25B6" : "\u25CB"}
               </span>
+              {proj && (
+                <span
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: proj.color,
+                    flexShrink: 0,
+                  }}
+                />
+              )}
               <span
                 style={{
                   fontSize: "var(--font-size-sm)",

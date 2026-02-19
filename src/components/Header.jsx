@@ -1,6 +1,6 @@
 import { useTheme } from "../context/ThemeContext.jsx";
 
-const VIEWS = ["PLAY", "STATS"];
+const VIEWS = ["PLAY", "STATS", "PROJECTS"];
 
 export default function Header({ activeView, setActiveView, sessionsCompleted, onSound }) {
   const { s } = useTheme();
@@ -32,7 +32,8 @@ export default function Header({ activeView, setActiveView, sessionsCompleted, o
       <nav style={{ display: "flex", gap: "8px" }}>
         {VIEWS.map((view) => {
           const isActive = activeView === view;
-          const label = view === "PLAY" ? s.navPlay : s.navStats;
+          const label =
+            view === "PLAY" ? s.navPlay : view === "STATS" ? s.navStats : s.navProjects;
           return (
             <button
               key={view}

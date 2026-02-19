@@ -56,6 +56,54 @@ const strings = {
   yesBtn: "Yes, done!",
   notYetBtn: "Not yet",
   skipBtn: "Skip",
+
+  // Projects (Step 1)
+  projects: "Projects",
+  addProject: "New Project",
+  projectName: "Project name...",
+  projectColor: "Color",
+  deleteProject: "Delete",
+  generalProject: "General",
+  manageProjects: "Manage Projects",
+  selectProject: "Project",
+  navProjects: "Projects",
+
+  // Session notes (Step 2)
+  sessionNote: "Session Note",
+  sessionNotePlaceholder: "Quick note about this session...",
+  sessionNoteLabel: "Note",
+
+  // Stopwatch (Step 3)
+  pomodoroMode: "Pomodoro",
+  stopwatchMode: "Stopwatch",
+  stopwatchRecord: "Record",
+  elapsed: "Elapsed",
+
+  // Reports (Step 4)
+  navReports: "Reports",
+  reportToday: "Today",
+  reportWeek: "This Week",
+  reportAllTime: "All Time",
+  projectBreakdown: "By Project",
+  noProjectData: "No data for this period.",
+  totalLabel: "Total",
+  projectLabel: "Project",
+  durationLabel: "Duration",
+  timeLabel: "Time",
+  notesLabel: "Notes",
+
+  // CSV Export (Step 5)
+  exportCsv: "Export CSV",
+  exportFilename: "pomo-sessions",
+
+  // Weekly Goals (Step 6)
+  weeklyGoals: "Weekly Goals",
+  addGoal: "Add Goal",
+  removeGoal: "Remove",
+  goalTarget: "min/week",
+  goalProgress: (current, target) => `${current}/${target} min`,
+  goalsLabel: "Goals",
+  goalsComplete: (done, total) => `${done}/${total}`,
 };
 
 export default strings;

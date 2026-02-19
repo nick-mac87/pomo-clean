@@ -9,7 +9,7 @@ const MODE_META = {
   LONG_BREAK: { label: "Long Break", color: "var(--accent-longbreak)" },
 };
 
-export function useTimer({ focusedTaskId, onTimerComplete }) {
+export function useTimer({ focusedTaskId, focusedTaskMeta, onTimerComplete }) {
   const [durations, setDurations] = useLocalStorage(
     "pomo-durations",
     DEFAULT_DURATIONS
@@ -57,6 +57,17 @@ export function useTimer({ focusedTaskId, onTimerComplete }) {
     return "WORK";
   }, [timerMode, sessionsCompleted]);
 
+  const recordSession = useCallback(
+    ({ duration, projectId = "general", taskText = "", notes = "" } = {}) => {
+      const today = new Date().toISOString().split("T")[0];
+      setSessionHistory((prev) => [
+        ...prev,
+        { date: today, timestamp: Date.now(), duration, projectId, taskText, notes },
+      ]);
+    },
+    [setSessionHistory]
+  );
+
   const handleTimerComplete = useCallback(() => {
     setIsRunning(false);
     if (timerRef.current) {
@@ -67,16 +78,21 @@ export function useTimer({ focusedTaskId, onTimerComplete }) {
     if (timerMode === "WORK") {
       const newCount = sessionsCompleted + 1;
       setSessionsCompleted(newCount);
-      const today = new Date().toISOString().split("T")[0];
-      setSessionHistory((prev) => [
-        ...prev,
-        { date: today, timestamp: Date.now(), duration: durations.WORK },
-      ]);
 
       if (focusedTaskId !== null && onTimerComplete) {
+        // Defer session recording — Pomo will call recordSession with notes
         onTimerComplete("work_with_focus");
         return;
       }
+
+      // No focused task — record session now with basic meta
+      const meta = focusedTaskMeta || {};
+      recordSession({
+        duration: durations.WORK,
+        projectId: meta.projectId || "general",
+        taskText: meta.taskText || "",
+        notes: "",
+      });
     }
 
     const next = determineNextMode();
@@ -88,10 +104,11 @@ export function useTimer({ focusedTaskId, onTimerComplete }) {
     sessionsCompleted,
     determineNextMode,
     focusedTaskId,
+    focusedTaskMeta,
     onTimerComplete,
     durations.WORK,
     setSessionsCompleted,
-    setSessionHistory,
+    recordSession,
   ]);
 
   useEffect(() => {
@@ -201,6 +218,28 @@ export function useTimer({ focusedTaskId, onTimerComplete }) {
     return days;
   };
 
+  const getSessionsByProject = (sessions) => {
+    const map = {};
+    sessions.forEach((s) => {
+      const pid = s.projectId || "general";
+      if (!map[pid]) map[pid] = { count: 0, minutes: 0 };
+      map[pid].count += 1;
+      map[pid].minutes += s.duration;
+    });
+    return map;
+  };
+
+  const getWeekSessions = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const mondayOffset = day === 0 ? -6 : 1 - day;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + mondayOffset);
+    monday.setHours(0, 0, 0, 0);
+    const mondayStr = monday.toISOString().split("T")[0];
+    return sessionHistory.filter((s) => s.date >= mondayStr);
+  };
+
   return {
     timerMode,
     timeLeft,
@@ -227,6 +266,9 @@ export function useTimer({ focusedTaskId, onTimerComplete }) {
     totalMinutes,
     getStreak,
     getLast7Days,
+    getSessionsByProject,
+    getWeekSessions,
+    recordSession,
     getToday: () => new Date().toISOString().split("T")[0],
   };
 }

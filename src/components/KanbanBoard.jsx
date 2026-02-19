@@ -12,6 +12,7 @@ export default function KanbanBoard({
   isRunning,
   draggedTask,
   dragOverColumn,
+  getProject,
   onMoveTask,
   onFocusTask,
   onDeleteTask,
@@ -109,6 +110,7 @@ export default function KanbanBoard({
             {/* Tasks */}
             {tasks[col.key].map((task) => {
               const isFocused = focusedTaskId === task.id;
+              const proj = getProject ? getProject(task.projectId) : null;
               return (
                 <div
                   key={task.id}
@@ -129,6 +131,9 @@ export default function KanbanBoard({
                 >
                   <div
                     style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "6px",
                       fontSize: "var(--font-size-sm)",
                       color: isFocused ? "var(--accent-focus)" : "var(--text-secondary)",
                       marginBottom: "8px",
@@ -136,7 +141,19 @@ export default function KanbanBoard({
                       wordBreak: "break-word",
                     }}
                   >
-                    {task.text}
+                    {proj && (
+                      <span
+                        style={{
+                          width: "8px",
+                          height: "8px",
+                          borderRadius: "50%",
+                          background: proj.color,
+                          flexShrink: 0,
+                          marginTop: "5px",
+                        }}
+                      />
+                    )}
+                    <span>{task.text}</span>
                   </div>
 
                   <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>

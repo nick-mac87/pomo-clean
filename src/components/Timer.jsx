@@ -8,6 +8,7 @@ export default function Timer({
   durations,
   TIMER_MODES,
   focusedTask,
+  focusedTaskProject,
   formatTime,
   getTimerProgress,
   onStart,
@@ -154,9 +155,24 @@ export default function Timer({
                 marginTop: "4px",
                 fontSize: "var(--font-size-sm)",
                 color: "var(--text-primary)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
               }}
             >
-              {focusedTask.text}
+              {focusedTaskProject && (
+                <span
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: focusedTaskProject.color,
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+              <span>{focusedTask.text}</span>
             </div>
           </div>
         )}

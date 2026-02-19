@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useTheme } from "../context/ThemeContext.jsx";
+import SessionNotesInput from "./SessionNotesInput.jsx";
 
 export default function CompletionOverlay({ focusedTask, duration, onYes, onNo }) {
   const { s } = useTheme();
+  const [notes, setNotes] = useState("");
 
   return (
     <div
@@ -71,6 +74,8 @@ export default function CompletionOverlay({ focusedTask, duration, onYes, onNo }
           </div>
         )}
 
+        <SessionNotesInput value={notes} onChange={setNotes} />
+
         <div
           style={{
             fontSize: "var(--font-size-md)",
@@ -84,7 +89,7 @@ export default function CompletionOverlay({ focusedTask, duration, onYes, onNo }
         <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
           <button
             className="clean-btn"
-            onClick={onYes}
+            onClick={() => onYes(notes)}
             style={{
               background: "var(--accent-success)",
               color: "#fff",
@@ -96,7 +101,7 @@ export default function CompletionOverlay({ focusedTask, duration, onYes, onNo }
           </button>
           <button
             className="clean-btn"
-            onClick={onNo}
+            onClick={() => onNo(notes)}
             style={{
               background: "var(--accent-muted-btn)",
               color: "#fff",

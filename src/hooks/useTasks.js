@@ -21,18 +21,24 @@ export function useTasks() {
     ) + 1
   );
 
-  const addTask = useCallback(() => {
-    if (!newTaskText.trim()) return;
-    const id = nextTaskId.current++;
-    const shouldAutoFocus = focusedTaskId === null;
-    setTasks((prev) => ({
-      ...prev,
-      todo: [...prev.todo, { id, text: newTaskText.trim(), createdAt: Date.now() }],
-    }));
-    if (shouldAutoFocus) setFocusedTaskId(id);
-    setNewTaskText("");
-    return id;
-  }, [newTaskText, focusedTaskId, setTasks]);
+  const addTask = useCallback(
+    (projectId = "general") => {
+      if (!newTaskText.trim()) return;
+      const id = nextTaskId.current++;
+      const shouldAutoFocus = focusedTaskId === null;
+      setTasks((prev) => ({
+        ...prev,
+        todo: [
+          ...prev.todo,
+          { id, text: newTaskText.trim(), createdAt: Date.now(), projectId },
+        ],
+      }));
+      if (shouldAutoFocus) setFocusedTaskId(id);
+      setNewTaskText("");
+      return id;
+    },
+    [newTaskText, focusedTaskId, setTasks]
+  );
 
   const deleteTask = useCallback(
     (column, taskId) => {

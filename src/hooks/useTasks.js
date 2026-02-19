@@ -114,6 +114,21 @@ export function useTasks() {
     setFocusedTaskId(null);
   }, [focusedTaskId, setTasks]);
 
+  const moveToInProgress = useCallback(
+    (taskId) => {
+      setTasks((prev) => {
+        const task = prev.todo.find((t) => t.id === taskId);
+        if (!task) return prev; // already in inProgress or done
+        return {
+          ...prev,
+          todo: prev.todo.filter((t) => t.id !== taskId),
+          inProgress: [...prev.inProgress, task],
+        };
+      });
+    },
+    [setTasks]
+  );
+
   const focusTask = useCallback(
     (taskId) => {
       setFocusedTaskId((prev) => (prev === taskId ? null : taskId));
@@ -173,6 +188,7 @@ export function useTasks() {
     moveTask,
     quickComplete,
     completeFocusedTask,
+    moveToInProgress,
     focusTask,
     getFocusedTask,
     handleDragStart,

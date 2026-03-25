@@ -40,6 +40,22 @@ export function useTasks() {
     [newTaskText, focusedTaskId, setTasks]
   );
 
+  const addTaskDirect = useCallback(
+    (text, projectId = "general") => {
+      if (!text || !text.trim()) return;
+      const id = nextTaskId.current++;
+      setTasks((prev) => ({
+        ...prev,
+        todo: [
+          ...prev.todo,
+          { id, text: text.trim(), createdAt: Date.now(), projectId },
+        ],
+      }));
+      return id;
+    },
+    [setTasks]
+  );
+
   const deleteTask = useCallback(
     (column, taskId) => {
       if (focusedTaskId === taskId) setFocusedTaskId(null);
@@ -184,6 +200,7 @@ export function useTasks() {
     questLogTasks,
     doneTasks,
     addTask,
+    addTaskDirect,
     deleteTask,
     moveTask,
     quickComplete,

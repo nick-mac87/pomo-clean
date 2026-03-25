@@ -21,6 +21,7 @@ import ProjectManager from "./components/ProjectManager.jsx";
 import TransitionPrompt from "./components/TransitionPrompt.jsx";
 import FocusPrompt from "./components/FocusPrompt.jsx";
 import CompletionOverlay from "./components/CompletionOverlay.jsx";
+import InboxView from "./components/InboxView.jsx";
 
 export default function Pomo() {
   const { s } = useTheme();
@@ -412,6 +413,14 @@ export default function Pomo() {
               />
             )}
           </div>
+        )}
+
+        {activeView === "INBOX" && (
+          <InboxView
+            onAddTask={taskState.addTaskDirect}
+            projects={projectState.projects}
+            getProject={projectState.getProject}
+          />
         )}
 
         {activeView === "PROJECTS" && (
